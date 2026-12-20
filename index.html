@@ -41,7 +41,7 @@ const SUPABASE_URL="https://jytgkusgwdlijlyavhbw.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_TTBC-cqbz51q6UmRlrMRLg_FgDvGM2x";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 let signedInUser=null;
-const KEY='shidoi_arcade_demo_v2';let state=JSON.parse(localStorage.getItem(KEY)||'null')||{name:'',coins:0,wins:0,history:[]};state.history=Array.isArray(state.history)?state.history:[];const $=id=>document.getElementById(id);let roundTimer=null;
+const KEY='shidoi_arcade_demo_v2';let state=JSON.parse(localStorage.getItem(KEY)||'null')||{name:'',coins:0,wins:0,history:[]};state.history=Array.isArray(state.history)?state.history:[];state.name='';state.accountPoints=0;const $=id=>document.getElementById(id);let roundTimer=null;
 function save(){localStorage.setItem(KEY,JSON.stringify(state));render()}
 function render(){$('coins').textContent=state.coins;$('profilePanel').hidden=!!state.name;$('welcome').hidden=!state.name;$('playerName').textContent=state.name||'—';$('wins').textContent=state.wins;if($('accountPoints'))$('accountPoints').textContent=state.accountPoints??0;$('achievements').textContent=state.wins>=10?3:state.wins>=5?2:state.wins>=1?1:0;const h=$('history');if(h)h.innerHTML=state.history.length?state.history.slice(0,6).map(x=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #302525"><span>'+x.label+'</span><strong style="color:var(--gold)">+'+x.points+'</strong></div>').join(''):'Nenhum ponto conquistado ainda.'}
 async function loadAccount(){
