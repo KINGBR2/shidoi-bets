@@ -26,12 +26,26 @@ create index if not exists point_transactions_user_created_idx
 alter table public.profiles enable row level security;
 alter table public.point_transactions enable row level security;
 
+create or replace function public.current_user_is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'admin'
+  );
+$;
+
+revoke all on function public.current_user_is_admin() from public;
+grant execute on function public.current_user_is_admin() to authenticated;
+
 drop policy if exists "Players read own profile and admins read all" on public.profiles;
 create policy "Players read own profile and admins read all"
 on public.profiles for select to authenticated
-using (id = auth.uid() or exists (
-  select 1 from public.profiles me where me.id = auth.uid() and me.role = 'admin'
-));
+using (id = auth.uid() or public.current_user_is_admin());
 
 drop policy if exists "Players read own point history and admins read all" on public.point_transactions;
 create policy "Players read own point history and admins read all"
