@@ -18,11 +18,11 @@ button{border:0;border-radius:10px;padding:12px 16px;font-weight:800;cursor:poin
 @media(max-width:520px){header{padding:14px}.panel{padding:17px}.games{grid-template-columns:repeat(2,minmax(0,1fr))}.game{padding:13px}.game p{min-height:62px}.cards{gap:6px}.card{height:64px}}
 </style></head>
 <body>
-<header><div class="logo">SHIDOI <b>BETs</b></div><div class="coin">✦ <span id="coins">0</span> pontos</div></header>
+<header><div class="logo">SHIDOI <b>BETs</b></div><div class="coin">✦ <span id="coins">0</span> pontos locais</div></header>
 <main>
 <section class="hero"><div class="eyebrow">SEU SALÃO DE DESAFIOS</div><h1>JOGUE. <span>EVOLUA.</span><br>CONQUISTE.</h1><p>Minijogos, reflexos e desafios de memória. Ganhe pontos por habilidade e conquistas — sem apostas e sem perder saldo.</p></section>
-<section class="panel" id="profilePanel"><h2>Seu perfil</h2><p class="muted">Escolha um apelido para iniciar neste dispositivo.</p><div class="row"><input id="nickname" maxlength="18" placeholder="Seu apelido"><button id="enterBtn">Entrar no salão</button></div></section>
-<section class="panel" id="welcome" hidden><div class="stats"><div class="stat"><span class="muted">Jogador</span><strong id="playerName">—</strong></div><div class="stat"><span class="muted">Desafios concluídos</span><strong id="wins">0</strong></div><div class="stat"><span class="muted">Conquistas</span><strong id="achievements">0</strong></div></div><h2 style="margin-top:20px">Histórico de pontos</h2><div id="history" class="muted">Nenhum ponto conquistado ainda.</div><button class="secondary" id="switchBtn" style="margin-top:14px">Trocar apelido</button></section>
+<section class="panel" id="profilePanel"><h2>Conta Shidoi</h2><p class="muted">Crie sua conta ou entre para carregar seu perfil salvo no banco de dados.</p><div class="row"><input id="nickname" maxlength="24" placeholder="Apelido (para criar conta)"></div><div class="row" style="margin-top:10px"><input id="email" type="email" autocomplete="email" placeholder="Seu e-mail"></div><div class="row" style="margin-top:10px"><input id="password" type="password" autocomplete="current-password" placeholder="Senha (mínimo 8 caracteres)"></div><div class="row" style="margin-top:10px"><button id="signupBtn">Criar conta</button><button class="secondary" id="loginBtn">Entrar</button></div><p id="authMessage" class="muted" role="status"></p></section>
+<section class="panel" id="welcome" hidden><div class="stats"><div class="stat"><span class="muted">Jogador</span><strong id="playerName">—</strong></div><div class="stat"><span class="muted">Pontos na conta</span><strong id="accountPoints">0</strong></div><div class="stat"><span class="muted">Desafios concluídos neste aparelho</span><strong id="wins">0</strong></div><div class="stat"><span class="muted">Conquistas</span><strong id="achievements">0</strong></div></div><h2 style="margin-top:20px">Histórico de pontos</h2><div id="history" class="muted">Nenhum ponto conquistado ainda.</div><button class="secondary" id="logoutBtn" style="margin-top:14px">Sair da conta</button></section>
 <section class="panel"><h2>Salão de jogos</h2><div class="games">
 <article class="game"><div class="emoji">💣</div><h3>Mines</h3><p>Encontre os cristais escondidos. Cada casa segura vale pontos.</p><button data-game="mines">Jogar Mines</button></article>
 <article class="game"><div class="emoji">🚀</div><h3>Rocket Reflex</h3><p>Espere o sinal e toque no botão no momento certo.</p><button data-game="rocket">Jogar Rocket</button></article>
@@ -33,14 +33,49 @@ button{border:0;border-radius:10px;padding:12px 16px;font-weight:800;cursor:poin
 <article class="game"><div class="emoji">🧠</div><h3>Quiz relâmpago</h3><p>Responda perguntas de conhecimento geral.</p><button data-game="quiz">Começar Quiz</button></article>
 <article class="game"><div class="emoji">🎯</div><h3>Precisão mental</h3><p>Resolva cálculos para ganhar pontos por acerto.</p><button data-game="math">Jogar cálculo</button></article>
 </div><div id="gameArea" class="hidden" aria-live="polite"></div></section>
-<p class="notice">Protótipo: apelido e pontos ficam salvos apenas neste navegador. Para contas reais, sincronização entre dispositivos e painel administrativo, será necessário configurar autenticação e banco de dados no servidor.</p>
+<p class="notice">A conta e o saldo do perfil são sincronizados pelo Supabase. Os resultados dos minijogos e pontos locais ainda ficam apenas neste aparelho; a sincronização segura das recompensas será adicionada numa próxima etapa.</p>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const SUPABASE_URL="https://jytgkusgwdlijlyavhbw.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_TTBC-cqbz51q6UmRlrMRLg_FgDvGM2x";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+let signedInUser=null;
 const KEY='shidoi_arcade_demo_v2';let state=JSON.parse(localStorage.getItem(KEY)||'null')||{name:'',coins:0,wins:0,history:[]};state.history=Array.isArray(state.history)?state.history:[];const $=id=>document.getElementById(id);let roundTimer=null;
 function save(){localStorage.setItem(KEY,JSON.stringify(state));render()}
-function render(){$('coins').textContent=state.coins;$('profilePanel').hidden=!!state.name;$('welcome').hidden=!state.name;$('playerName').textContent=state.name||'—';$('wins').textContent=state.wins;$('achievements').textContent=state.wins>=10?3:state.wins>=5?2:state.wins>=1?1:0;const h=$('history');if(h)h.innerHTML=state.history.length?state.history.slice(0,6).map(x=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #302525"><span>'+x.label+'</span><strong style="color:var(--gold)">+'+x.points+'</strong></div>').join(''):'Nenhum ponto conquistado ainda.'}
-$('enterBtn').onclick=()=>{let n=$('nickname').value.trim();if(n.length<2){alert('Use um apelido com pelo menos 2 caracteres.');return}state.name=n;save()};
-$('switchBtn').onclick=()=>{state.name='';save()};
+function render(){$('coins').textContent=state.coins;$('profilePanel').hidden=!!state.name;$('welcome').hidden=!state.name;$('playerName').textContent=state.name||'—';$('wins').textContent=state.wins;if($('accountPoints'))$('accountPoints').textContent=state.accountPoints??0;$('achievements').textContent=state.wins>=10?3:state.wins>=5?2:state.wins>=1?1:0;const h=$('history');if(h)h.innerHTML=state.history.length?state.history.slice(0,6).map(x=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #302525"><span>'+x.label+'</span><strong style="color:var(--gold)">+'+x.points+'</strong></div>').join(''):'Nenhum ponto conquistado ainda.'}
+async function loadAccount(){
+ const {data:{user}}=await db.auth.getUser();
+ if(!user){signedInUser=null;state.name='';render();return}
+ signedInUser=user;
+ const {data:profile,error}=await db.from('profiles').select('username,points,role').eq('id',user.id).single();
+ if(error){$('authMessage').textContent='Conta autenticada, mas não foi possível carregar o perfil: '+error.message;return}
+ state.name=profile.username;state.accountPoints=profile.points;render();
+}
+$('signupBtn').onclick=async()=>{
+ const email=$('email').value.trim(),password=$('password').value,nickname=$('nickname').value.trim();
+ if(nickname.length<2||nickname.length>24){$('authMessage').textContent='Use um apelido de 2 a 24 caracteres.';return}
+ if(!email||password.length<8){$('authMessage').textContent='Informe um e-mail e uma senha com pelo menos 8 caracteres.';return}
+ $('signupBtn').disabled=true;$('authMessage').textContent='Criando sua conta...';
+ const {data,error}=await db.auth.signUp({email,password,options:{data:{username:nickname}}});
+ $('signupBtn').disabled=false;
+ if(error){$('authMessage').textContent=error.message;return}
+ if(!data.session){$('authMessage').textContent='Conta criada! Confira seu e-mail para confirmar o cadastro e depois entre.';return}
+ await loadAccount();
+};
+$('loginBtn').onclick=async()=>{
+ const email=$('email').value.trim(),password=$('password').value;
+ if(!email||!password){$('authMessage').textContent='Informe seu e-mail e sua senha.';return}
+ $('loginBtn').disabled=true;$('authMessage').textContent='Entrando...';
+ const {error}=await db.auth.signInWithPassword({email,password});
+ $('loginBtn').disabled=false;
+ if(error){$('authMessage').textContent=error.message;return}
+ $('authMessage').textContent='Login realizado!';
+ await loadAccount();
+};
+$('logoutBtn').onclick=async()=>{await db.auth.signOut();signedInUser=null;state.name='';state.accountPoints=0;render()};
+db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'&&session?.user){setTimeout(loadAccount,0)}});
+
 const area=$('gameArea');
 function start(title,help,html){clearTimeout(roundTimer);area.classList.remove('hidden');area.innerHTML='<div class="game-title">'+title+'</div><div class="game-help">'+help+'</div>'+html}
 function award(points,msg){state.coins+=points;state.wins++;state.history.unshift({label:msg,points});state.history=state.history.slice(0,20);save();const f=$('feedback');if(f)f.textContent=msg+' +'+points+' pontos!'}
@@ -53,4 +88,5 @@ const questions=[{q:'Qual é o maior planeta do Sistema Solar?',a:['Marte','Júp
 function quiz(math=false){let q;if(math){let a=3+Math.floor(Math.random()*9),b=2+Math.floor(Math.random()*9),ans=a*b,opts=[ans,ans+2,ans-3,ans+5].sort(()=>Math.random()-.5);q={q:'Quanto é '+a+' × '+b+'?',a:opts.map(String),c:opts.indexOf(ans)}}else q=questions[Math.floor(Math.random()*questions.length)];start(math?'🎯 Precisão Mental':'🧠 Quiz Relâmpago','Escolha uma resposta. Cada acerto vale 10 pontos.','<div class="game-title">'+q.q+'</div><div class="games">'+q.a.map((v,i)=>'<button data-i="'+i+'">'+v+'</button>').join('')+'</div><div class="feedback" id="feedback"></div><div class="action-row"><button class="secondary" id="again">Outro desafio</button></div>');area.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{area.querySelectorAll('[data-i]').forEach(x=>x.disabled=true);if(+b.dataset.i===q.c)award(10,'Resposta correta!');else $('feedback').textContent='Boa tentativa! A resposta correta era '+q.a[q.c]+'.'});$('again').onclick=()=>quiz(math)}
 function dice(){let a=1+Math.floor(Math.random()*6),b=1+Math.floor(Math.random()*6),sum=a+b,opts=[sum,sum+1,Math.max(2,sum-1),sum+2].sort(()=>Math.random()-.5);start('🎲 Desafio dos Dados','Observe os dados e escolha a soma correta.','<div class="memory-seq">'+['⚀','⚁','⚂','⚃','⚄','⚅'][a-1]+' + '+['⚀','⚁','⚂','⚃','⚄','⚅'][b-1]+'</div><div class="games">'+opts.map((v,i)=>'<button data-i="'+i+'">'+v+'</button>').join('')+'</div><div class="feedback" id="feedback"></div>');area.querySelectorAll('[data-i]').forEach(btn=>btn.onclick=()=>{area.querySelectorAll('button[data-i]').forEach(x=>x.disabled=true);if(+btn.textContent===sum)award(10,'Soma correta!');else $('feedback').textContent='A soma era '+sum+'. Tente outra rodada.'})}
 document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>{if(!requirePlayer())return;({mines,rocket,slots:()=>sequenceGame('🎰 Slots de Memória'),roulette:()=>sequenceGame('🎡 Roleta de Cores'),cards,dice,quiz:()=>quiz(false),math:()=>quiz(true)})[b.dataset.game]()});render();
+loadAccount();
 </script></body></html>
