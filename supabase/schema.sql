@@ -26,6 +26,11 @@ create index if not exists point_transactions_user_created_idx
 alter table public.profiles enable row level security;
 alter table public.point_transactions enable row level security;
 
+-- Table privileges are separate from RLS policies; authenticated users need SELECT grants.
+grant usage on schema public to authenticated;
+grant select on table public.profiles to authenticated;
+grant select on table public.point_transactions to authenticated;
+
 create or replace function public.current_user_is_admin()
 returns boolean
 language sql
