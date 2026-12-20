@@ -32,12 +32,12 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $$
   select exists (
     select 1 from public.profiles
     where id = auth.uid() and role = 'admin'
   );
-$;
+$$;
 
 revoke all on function public.current_user_is_admin() from public;
 grant execute on function public.current_user_is_admin() to authenticated;
